@@ -26,6 +26,7 @@
     worktypes: (
       referat: [РЕФЕРАТ],
       coursework: [КУРСОВАЯ РАБОТА],
+      otchet: [ОТЧЕТ],
       diploma_bachelor: [БАКАЛАВРСКАЯ РАБОТА],
       diploma_master: [МАГИСТЕРСКАЯ РАБОТА],
       diploma_spec: [ДИПЛОМНАЯ РАБОТА],
@@ -485,7 +486,7 @@
      * Блок подписей для титульного листа
      */
     _default_signatures: (self, info, data) => {
-      let inspector_annotation = if (info.type == "referat") {
+      let inspector_annotation = if info.type in ("referat", "otchet") {
         "Проверено:"
       } else if data.show_chair {
         "Научный руководитель"
@@ -494,12 +495,13 @@
         v(12pt)
       }
       (self.title._signature)(inspector_annotation, data.inspector.degree, data.inspector.name)
-      v(14pt)
 
       if data.show_chair {
+        v(14pt)
         (self.title._signature)("Заведующий кафедрой", data.chair_head.degree, data.chair_head.name)
       }
       if (info.type == "pract") {
+        v(14pt)
         (self.title._signature)(
           [Руководитель практики от организации (учреждения, предприятия),#v(12pt)],
           data.pract.inspector.degree,
@@ -657,10 +659,9 @@
     make: (self, info) => {
       let strs = (self.title._get_strings)(self, info)
       (self.title._default_header)()
-      v(0.5em)
-      (self.title._default_chair)(self, strs)
-
       if (info.type == "pract") {
+        v(0.5em)
+        (self.title._default_chair)(self, strs)
         v(0.9cm)
         (self.title._default_pactice_approved)(strs)
         v(2.3cm)
@@ -672,7 +673,13 @@
         pagebreak()
         (self.title._default_pract_title_page)(info)
       } else {
-        v(2cm)
+        if info.type in ("referat", "otchet") {
+          v(2.7cm)
+        } else {
+          v(0.5em)
+          (self.title._default_chair)(self, strs)
+          v(2cm)
+        }
         (self.title._default_body)(self, info, strs)
         v(0.55cm)
         v(1fr)
