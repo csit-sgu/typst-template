@@ -576,7 +576,7 @@
     _get_strings: (self, info) => {
       let author = info.at("author", default: (:))
       let worktype = (self.title._get_worktype_string)(info)
-      let title_string = if info.type in ("nir", "pract") {
+      let title_string = if info.type == "pract" {
         worktype
       } else if info.at("title", default: none) == none {
         [Тема работы]
@@ -643,7 +643,7 @@
         faculty: faculty_string,
         author: author.name,
         chair: chair,
-        show_chair: info.type in ("coursework", "diploma", "autoref"),
+        show_chair: info.type in ("coursework", "diploma", "autoref", "nir"),
         chair_head: chait_head_info,
         inspector: inspector_info,
         pract: pract_info,
