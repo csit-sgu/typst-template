@@ -29,13 +29,16 @@
       diploma_bachelor: [БАКАЛАВРСКАЯ РАБОТА],
       diploma_master: [МАГИСТЕРСКАЯ РАБОТА],
       diploma_spec: [ДИПЛОМНАЯ РАБОТА],
-      autoref: [АВТОРЕФЕРАТ],
+      autoref_bachelor: [АВТОРЕФЕРАТ БАКАЛАВРСКОЙ РАБОТЫ],
+      autoref_master: [АВТОРЕФЕРАТ МАГИСТЕРСКОЙ РАБОТЫ],
+      autoref_spec: [АВТОРЕФЕРАТ ДИПЛОМНОЙ РАБОТЫ],
       nir: [ОТЧЕТ О НАУЧНО-ИССЛЕДОВАТЕЛЬСКОЙ РАБОТЕ],
       pract: [ОТЧЕТ О ПРАКТИКЕ],
     ),
     from_course: "курса",
     from_group: "группы",
-    from_speciality: "направления",
+    from_direction: "направления",
+    from_speciality: "специальности",
   ),
   student: (
     male: "студента",
@@ -401,9 +404,8 @@
     /*
      * Отвечает за вывод названия кафедры на титульном листе
      */
-    _default_chair: (self, info, data) => {
+    _default_chair: (self, data) => {
       let chair = "Кафедра"
-      let show_chair = data.chair != none and info.type == "coursework"
       let chair_string = if data.chair != none {
         (self.utils.strglue)(chair, data.chair)
       } else {
@@ -412,7 +414,7 @@
       let chair_block = align(center, {
         text(chair_string)
       })
-      if info.type == "coursework" or info.type == "diploma" {
+      if data.show_chair {
         chair_block
       } else {
         hide(chair_block)
@@ -450,9 +452,9 @@
       } else {
         set align(center)
         text(weight: "bold", upper(data.title))
-        v(0.3em)
+        v(0.55em)
         par(data.worktype)
-        v(2.1cm)
+        v(2cm)
         set align(left)
         text(data.group + "\n")
         text(data.speciality + "\n")
@@ -485,7 +487,7 @@
     _default_signatures: (self, info, data) => {
       let inspector_annotation = if (info.type == "referat") {
         "Проверено:"
-      } else if (info.type == "coursework" or info.type == "diploma") {
+      } else if data.show_chair {
         "Научный руководитель"
       } else if (info.type == "pract") {
         "Руководитель практики от университета,"
@@ -494,7 +496,7 @@
       (self.title._signature)(inspector_annotation, data.inspector.degree, data.inspector.name)
       v(14pt)
 
-      if (info.type == "coursework" or info.type == "diploma") {
+      if data.show_chair {
         (self.title._signature)("Заведующий кафедрой", data.chair_head.degree, data.chair_head.name)
       }
       if (info.type == "pract") {
@@ -546,31 +548,13 @@
      */
     _get_worktype_string: info => {
       let worktypes = strings.title.worktypes
-      if info.type == "diploma" {
+      if info.type in ("diploma", "autoref") {
         let author = info.at("author", default: (:))
-        let grade = author.at("grade", default: none)
-        if grade == "master" { return worktypes.diploma_master }
-        if grade == "spec" { return worktypes.diploma_spec }
-        return worktypes.diploma_bachelor
+        let grade = author.at("grade", default: "bachelor")
+        if grade not in ("master", "spec") { grade = "bachelor" }
+        return worktypes.at(info.type + "_" + grade)
       }
       return worktypes.at(info.type, default: [])
-    },
-    /*
-     * Генерирует заголовок титульного листа.
-     * Принимает:
-     *  - info - информация о документе
-     *  - worktype - тип работы для вывода на титульник
-     * Возвращает:
-     *  - В зависимости от типа:
-     *    - Тему работы, если это не автореферат, не отчёт по НИРу
-     *      или отчет о практике
-     *    - В противном случае названия соответствующих типов работ
-     */
-    _get_title_string: (info, worktype) => {
-      if ("autoref", "nir", "pract").contains(info.type) {
-        return worktype
-      }
-      return info.at("title", default: [Тема работы])
     },
     /*
      * Генерирует строки текста для вывода на титульном листе
@@ -592,10 +576,20 @@
     _get_strings: (self, info) => {
       let author = info.at("author", default: (:))
       let worktype = (self.title._get_worktype_string)(info)
-      let title_string = (self.title._get_title_string)(info, worktype)
+      let title_string = if info.type in ("nir", "pract") {
+        worktype
+      } else if info.at("title", default: none) == none {
+        [Тема работы]
+      } else {
+        info.title
+      }
       let group_string = (self.title._get_author_string)(self, author)
       let speciality_string = (self.utils.strglue)(
-        strings.title.from_speciality,
+        if author.at("grade", default: none) == "spec" {
+          strings.title.from_speciality
+        } else {
+          strings.title.from_direction
+        },
         (self.author_info.get_speciality)(author),
       )
       let faculty_string = "факультета " + author.faculty
@@ -649,6 +643,7 @@
         faculty: faculty_string,
         author: author.name,
         chair: chair,
+        show_chair: info.type in ("coursework", "diploma", "autoref"),
         chair_head: chait_head_info,
         inspector: inspector_info,
         pract: pract_info,
@@ -663,7 +658,7 @@
       let strs = (self.title._get_strings)(self, info)
       (self.title._default_header)()
       v(0.5em)
-      (self.title._default_chair)(self, info, strs)
+      (self.title._default_chair)(self, strs)
 
       if (info.type == "pract") {
         v(0.9cm)
@@ -679,6 +674,7 @@
       } else {
         v(2cm)
         (self.title._default_body)(self, info, strs)
+        v(0.55cm)
         v(1fr)
         (self.title._default_signatures)(self, info, strs)
         v(1fr)
