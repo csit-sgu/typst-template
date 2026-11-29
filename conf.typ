@@ -359,7 +359,7 @@
      * Принимает:
      *  - start_date - дата начала, строка вида ДД.ММ.ГГГГ
      *  - finish_date - дата окончания, строка вида ДД.ММ.ГГГГ
-     *  - finish_date - дата окончания, строка вида ДД.ММ.ГГГГ
+     *  - duration_weeks - заданная вручную продолжительность в неделях
      * Возвращает:
      *   строку вида "X нед."
      */
@@ -370,7 +370,7 @@
           let finish = (self.utils.parse_date)(pract.finish_date)
           calc.floor((finish - start + duration(days: 1)).weeks())
         } else {
-          ""
+          2
         }
       } else {
         pract.duration_weeks
@@ -436,19 +436,18 @@
         set align(left)
         text(data.group + " " + data.faculty + "\n")
         text(data.author + "\n")
-        v(0.4cm)
+        v(0.5cm)
         text("вид практики: " + data.pract.type + "\n")
-        text("кафедра: " + data.chair + "\n")
+        [кафедра: #data.chair#linebreak()]
         text("курс: " + data.pract.course + "\n")
         text("семестр: " + data.pract.term + "\n")
         text(
           "продолжительность: "
             + data.pract.duration_weeks
-            + ", c "
+            + ", с "
             + data.pract.start_date
             + " по "
-            + data.pract.finish_date
-            + "\n",
+            + data.pract.finish_date,
         )
       } else {
         set align(center)
@@ -509,12 +508,12 @@
         )
       }
     },
-    _default_pactice_approved: data => {
-      align(right, box(align(left)[
+    _default_pract_approved: data => {
+      align(right, block(width: 7cm, align(left)[
         УТВЕРЖДАЮ#linebreak()
-        Зав. кафедрой,#linebreak()
+        Зав.кафедрой,#linebreak()
         #data.chair_head.degree#linebreak()
-        #box(line(length: 3.9cm, stroke: .4pt)) #text(data.chair_head.name)
+        #box(width: 1fr, line(length: 100%, stroke: .4pt)) #data.chair_head.name
       ]))
     },
     _default_pract_title_page: info => {
@@ -524,6 +523,7 @@
         justify: true,
         first-line-indent: (amount: indent, all: true),
       )[Тема практики:"#title"]
+      pagebreak(weak: true)
     },
     /*
      * Строка "студента такой-то группы" для титульного листа
@@ -613,8 +613,8 @@
       if info.type == "pract" {
         let pract = info.at("pract", default: (:))
         pract_info = (
-          type: pract.at("type", default: none),
-          term: pract.at("term", default: none),
+          type: pract.at("type", default: "учебная"),
+          term: str(pract.at("term", default: none)),
           course: (self.author_info.get_author_course)(author),
           duration_weeks: pract.at("duration_weeks", default: none),
           start_date: pract.at("start_date", default: none),
@@ -624,16 +624,17 @@
           self,
           pract_info,
         )
-        if pract_info.term != none {
-          pract_info.term = str(pract_info.term)
+        let format_date(date) = {
+          if date == none { box(line(length: 3cm, stroke: .4pt)) } else { date }
+          [ г.]
         }
-        pract_info.start_date += " г."
-        pract_info.finish_date += " г."
+        pract_info.start_date = format_date(pract_info.start_date)
+        pract_info.finish_date = format_date(pract_info.finish_date)
 
-        let pract_inspector = pract.at("inspector", default: none)
+        let pract_inspector = pract.at("inspector", default: (:))
         pract_info.inspector = (
-          degree: pract_inspector.at("degree", default: none),
-          name: pract_inspector.at("name", default: none),
+          degree: pract_inspector.at("degree", default: inspector_info.degree),
+          name: pract_inspector.at("name", default: inspector_info.name),
         )
       }
 
@@ -660,14 +661,13 @@
       let strs = (self.title._get_strings)(self, info)
       (self.title._default_header)()
       if (info.type == "pract") {
-        v(0.5em)
-        (self.title._default_chair)(self, strs)
-        v(0.9cm)
-        (self.title._default_pactice_approved)(strs)
-        v(2.3cm)
+        set par(leading: line_spacing - 0.8pt)
+        v(1.85cm)
+        (self.title._default_pract_approved)(strs)
+        v(2.4cm)
         (self.title._default_body)(self, info, strs)
-        v(0.9cm)
-        v(1fr)
+        v(0.75cm)
+        v(1.5fr)
         (self.title._default_signatures)(self, info, strs)
         v(1fr)
         pagebreak()
