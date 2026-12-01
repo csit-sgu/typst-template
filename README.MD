@@ -48,3 +48,21 @@
 
 Для форматирования typst кода следует использовать
 https://github.com/Enter-tainer/typstyle
+
+## Шрифты
+
+**ВАЖНО!** При использовании шаблона для сдачи работ рекомендуется установить в вашей системе и использовать в шаблоне следующие шрифты:
+
+- Times New Roman или [Tempora](https://mirrors.mit.edu/CTAN/fonts/tempora/opentype/) — основной текст
+- [New Computer Modern Mono](https://mirrors.mit.edu/CTAN/fonts/newcomputermodern/otf/) — моноширный текст, для вставок кода (опционально), достаточно установить только Mono файлы
+
+Используемые шрифты можно настраивать в `settings`:
+
+```typst
+settings: (
+  fonts: (
+    main: "Times New Roman",
+    mono: "New Computer Modern Mono",
+  ),
+)
+```
