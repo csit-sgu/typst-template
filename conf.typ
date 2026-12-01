@@ -71,6 +71,7 @@
 // Переменная отвечающая за размер отступа красной строки
 #let indent = 1.25cm
 #let main_font = "Times New Roman"
+#let mono_font = ("New Computer Modern Mono", "DejaVu Sans Mono")
 #let font_size = 14pt
 #let figure_font_size = font_size - 2pt
 // Отступы вокруг таблиц и рисунков
@@ -84,9 +85,8 @@
 #let space = [ ].func()
 #let sequence = [].func()
 
-#let code_font_size = font_size - 2pt
-#let code_raw_size = 0.8 * code_font_size
-#let code_numbering_font_args = (font: main_font, size: 6pt)
+#let code_font_size = 11.96pt
+#let code_line_height = 17.19pt
 // Расстояние от номеров строк до кода (numbersep в fancyvrb)
 #let code_numbering_sep = 12pt
 
@@ -100,7 +100,8 @@
 
 // Обёртка для блоков кода из show-правила
 #let code-block-raw(code) = {
-  set text(size: code_raw_size)
+  set text(size: code_font_size, top-edge: code_line_height, bottom-edge: 0pt)
+  set par(leading: 0.25pt)
   codly.new(code)
 }
 
@@ -220,7 +221,7 @@
   "\u{E005}": (phd: "Ph.\u{202F}D. thesis", ma: "Master's thesis", doc: "Dr.\u{202F}Sci. dissertation"),
 )
 
-#let ugost-bibliography(it) = {
+#let ugost-bibliography(it, link-font: mono_font) = {
   show ugost-head: m => {
     let (count, first) = m.text.match(ugost-head).captures
     let count = int("0" + count)
@@ -249,7 +250,7 @@
   show regex("\.{0,2}\u{A0}— "): m => [#if m.text.starts-with(".") [.]#sym.wj#h(.2em)#sym.wj—#h(.2em, weak: true)]
   // Неразрывный пробел между инициалами
   show regex("\p{Lu}\. \p{Lu}"): m => m.text.replace(" ", "\u{A0}")
-  show link: set text(font: "DejaVu Sans Mono", size: 0.8em, hyphenate: false)
+  show link: set text(font: link-font, size: 0.8em, hyphenate: false, fallback: true)
   set par(spacing: line_spacing + 6pt)
   set block(above: line_spacing)
   it
@@ -396,7 +397,6 @@
      */
     _default_header: () => {
       set align(center)
-      // set text(font: "Tempora")
       text(strings.title.minobrnauki)
       v(0.2em)
       text(weight: "bold", strings.title.sgu)
@@ -766,7 +766,9 @@
           right: 1.5cm,
         ),
       )
-      set text(size: font_size, lang: "ru", font: main_font)
+      set text(size: font_size, lang: "ru", font: settings.fonts.main, fallback: true)
+      set raw(theme: settings.code.theme)
+      show raw: set text(font: settings.fonts.mono, fallback: true)
       set par(leading: line_spacing, spacing: line_spacing)
 
       if settings.title_page.at("enabled", default: true) {
@@ -775,7 +777,6 @@
 
       show: thmrules.with(qed-symbol: $square$)
       show heading: self.document.apply_heading_styles
-      set raw(theme: none)
       show: codly.set_(
         wrap-marker: code_wrap_marker,
         lang-position: none,
@@ -787,7 +788,7 @@
         fill: none,
         stroke: none,
         radius: 0pt,
-        inset: (x: 0pt, y: 0.32em),
+        inset: 0pt,
       )
       show: codly.number-set_(
         placement: "outside",
@@ -800,7 +801,7 @@
           top + right,
           dx: -code_numbering_sep,
           // wj: в ячейке нулевой ширины номер не переносится за распорку
-          context box(height: measure[1].height) + sym.wj + text(..code_numbering_font_args, str(n)),
+          context box(height: measure[1].height) + sym.wj + text(font: settings.fonts.main, size: 6pt, str(n)),
         ),
       )
       show raw.where(block: true): code-block-raw
@@ -869,7 +870,7 @@
 
       set bibliography(title: "СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ")
       set bibliography(style: "ugost2003.csl")
-      show bibliography: ugost-bibliography
+      show bibliography: ugost-bibliography.with(link-font: settings.fonts.mono)
 
       // Примерный размер "---". Определено на глаз, как сделать более точным
       // не разбирался.
@@ -997,12 +998,15 @@
   title: none,
   info: (:),
   type: "referat",
-  settings: (),
+  settings: (:),
   doc,
 ) = {
   info.title = title
   info.type = type
-  settings.title_page = settings.at("title_page", default: (:))
+  settings.fonts = (main: main_font, mono: mono_font) + settings.at("fonts", default: (:))
+  settings.code = (theme: none) + settings.at("code", default: (:))
+  settings.title_page = settings.at("title_page", default: (enabled: true))
+  settings.contents_page = settings.at("contents_page", default: (enabled: true))
   settings.sec_numbering = settings.at("sec_numbering", default: (:))
   (modules.document.make)(
     modules,

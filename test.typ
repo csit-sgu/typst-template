@@ -33,6 +33,10 @@
     ),
   ),
   settings: (
+    fonts: (
+      main: "Times New Roman",
+      mono: "New Computer Modern Mono",
+    ),
     title_page: (
       enabled: true,
     ),
@@ -42,6 +46,7 @@
     sec_numbering: (
       enabled: true,
     ),
+    code: (theme: none),
   ),
 )
 

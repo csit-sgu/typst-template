@@ -1,4 +1,5 @@
 Пример использования:
+
 ```typst
 #import "conf.typ" : conf, chairs
 #show: conf.with(
@@ -22,18 +23,11 @@
       chair: chairs.cyb,
   ),
   settings: (
-    title_page: (
-      enabled: true
-    ),
-    contents_page: (
-      enabled: true
-    ),
     sec_numbering: (
       enabled: true
     )
   )
 )
-
 ```
 
 На текущий момент частично или полностью поддерживаются следующие типы работ:
@@ -54,3 +48,31 @@
 
 Для форматирования typst кода следует использовать
 https://github.com/Enter-tainer/typstyle
+
+## Шрифты
+
+**ВАЖНО!** При использовании шаблона для сдачи работ рекомендуется установить в вашей системе и использовать в шаблоне следующие шрифты:
+
+- Times New Roman или [Tempora](https://mirrors.mit.edu/CTAN/fonts/tempora/opentype/) — основной текст
+- [New Computer Modern Mono](https://mirrors.mit.edu/CTAN/fonts/newcomputermodern/otf/) — моноширный текст, для вставок кода (опционально), достаточно установить только Mono файлы
+
+Используемые шрифты можно настраивать в `settings`:
+
+```typst
+settings: (
+  fonts: (
+    main: "Times New Roman",
+    mono: "New Computer Modern Mono",
+  ),
+)
+```
+
+## Подсветка кода
+
+Подсветку кода (поле `theme` у функции `#raw`) можно настравать в `settings`. По умолчанию код печатается чёрным (`theme: none`) (рекомендуется для курсовых, дипломных и т. п.). Для стандартной подсветки Typst используйте
+
+```typst
+settings: (
+  code: (theme: auto),
+)
+```
