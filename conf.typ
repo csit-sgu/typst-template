@@ -764,6 +764,7 @@
         ),
       )
       set text(size: font_size, lang: "ru", font: settings.fonts.main, fallback: true)
+      set raw(theme: settings.code.theme)
       show raw: set text(font: settings.fonts.mono, fallback: true)
       set par(leading: line_spacing, spacing: line_spacing)
 
@@ -773,7 +774,6 @@
 
       show: thmrules.with(qed-symbol: $square$)
       show heading: self.document.apply_heading_styles
-      set raw(theme: none)
       show: codly.set_(
         wrap-marker: code_wrap_marker,
         lang-position: none,
@@ -1001,6 +1001,7 @@
   info.title = title
   info.type = type
   settings.fonts = (main: main_font, mono: mono_font) + settings.at("fonts", default: (:))
+  settings.code = (theme: none) + settings.at("code", default: (:))
   settings.title_page = settings.at("title_page", default: (enabled: true))
   settings.contents_page = settings.at("contents_page", default: (enabled: true))
   settings.sec_numbering = settings.at("sec_numbering", default: (:))
