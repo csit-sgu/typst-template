@@ -26,16 +26,20 @@
     worktypes: (
       referat: [РЕФЕРАТ],
       coursework: [КУРСОВАЯ РАБОТА],
+      otchet: [ОТЧЕТ],
       diploma_bachelor: [БАКАЛАВРСКАЯ РАБОТА],
       diploma_master: [МАГИСТЕРСКАЯ РАБОТА],
       diploma_spec: [ДИПЛОМНАЯ РАБОТА],
-      autoref: [АВТОРЕФЕРАТ],
+      autoref_bachelor: [АВТОРЕФЕРАТ БАКАЛАВРСКОЙ РАБОТЫ],
+      autoref_master: [АВТОРЕФЕРАТ МАГИСТЕРСКОЙ РАБОТЫ],
+      autoref_spec: [АВТОРЕФЕРАТ ДИПЛОМНОЙ РАБОТЫ],
       nir: [ОТЧЕТ О НАУЧНО-ИССЛЕДОВАТЕЛЬСКОЙ РАБОТЕ],
       pract: [ОТЧЕТ О ПРАКТИКЕ],
     ),
     from_course: "курса",
     from_group: "группы",
-    from_speciality: "направления",
+    from_direction: "направления",
+    from_speciality: "специальности",
   ),
   student: (
     male: "студента",
@@ -356,7 +360,7 @@
      * Принимает:
      *  - start_date - дата начала, строка вида ДД.ММ.ГГГГ
      *  - finish_date - дата окончания, строка вида ДД.ММ.ГГГГ
-     *  - finish_date - дата окончания, строка вида ДД.ММ.ГГГГ
+     *  - duration_weeks - заданная вручную продолжительность в неделях
      * Возвращает:
      *   строку вида "X нед."
      */
@@ -367,7 +371,7 @@
           let finish = (self.utils.parse_date)(pract.finish_date)
           calc.floor((finish - start + duration(days: 1)).weeks())
         } else {
-          ""
+          2
         }
       } else {
         pract.duration_weeks
@@ -401,9 +405,8 @@
     /*
      * Отвечает за вывод названия кафедры на титульном листе
      */
-    _default_chair: (self, info, data) => {
+    _default_chair: (self, data) => {
       let chair = "Кафедра"
-      let show_chair = data.chair != none and info.type == "coursework"
       let chair_string = if data.chair != none {
         (self.utils.strglue)(chair, data.chair)
       } else {
@@ -412,7 +415,7 @@
       let chair_block = align(center, {
         text(chair_string)
       })
-      if info.type == "coursework" or info.type == "diploma" {
+      if data.show_chair {
         chair_block
       } else {
         hide(chair_block)
@@ -433,26 +436,25 @@
         set align(left)
         text(data.group + " " + data.faculty + "\n")
         text(data.author + "\n")
-        v(0.4cm)
+        v(0.5cm)
         text("вид практики: " + data.pract.type + "\n")
-        text("кафедра: " + data.chair + "\n")
+        [кафедра: #data.chair#linebreak()]
         text("курс: " + data.pract.course + "\n")
         text("семестр: " + data.pract.term + "\n")
         text(
           "продолжительность: "
             + data.pract.duration_weeks
-            + ", c "
+            + ", с "
             + data.pract.start_date
             + " по "
-            + data.pract.finish_date
-            + "\n",
+            + data.pract.finish_date,
         )
       } else {
         set align(center)
         text(weight: "bold", upper(data.title))
-        v(0.3em)
+        v(0.55em)
         par(data.worktype)
-        v(2.1cm)
+        v(2cm)
         set align(left)
         text(data.group + "\n")
         text(data.speciality + "\n")
@@ -483,21 +485,22 @@
      * Блок подписей для титульного листа
      */
     _default_signatures: (self, info, data) => {
-      let inspector_annotation = if (info.type == "referat") {
+      let inspector_annotation = if info.type in ("referat", "otchet") {
         "Проверено:"
-      } else if (info.type == "coursework" or info.type == "diploma") {
+      } else if data.show_chair {
         "Научный руководитель"
       } else if (info.type == "pract") {
         "Руководитель практики от университета,"
         v(12pt)
       }
       (self.title._signature)(inspector_annotation, data.inspector.degree, data.inspector.name)
-      v(14pt)
 
-      if (info.type == "coursework" or info.type == "diploma") {
+      if data.show_chair {
+        v(14pt)
         (self.title._signature)("Заведующий кафедрой", data.chair_head.degree, data.chair_head.name)
       }
       if (info.type == "pract") {
+        v(14pt)
         (self.title._signature)(
           [Руководитель практики от организации (учреждения, предприятия),#v(12pt)],
           data.pract.inspector.degree,
@@ -505,12 +508,12 @@
         )
       }
     },
-    _default_pactice_approved: data => {
-      align(right, box(align(left)[
+    _default_pract_approved: data => {
+      align(right, block(width: 7cm, align(left)[
         УТВЕРЖДАЮ#linebreak()
-        Зав. кафедрой,#linebreak()
+        Зав.кафедрой,#linebreak()
         #data.chair_head.degree#linebreak()
-        #box(line(length: 3.9cm, stroke: .4pt)) #text(data.chair_head.name)
+        #box(width: 1fr, line(length: 100%, stroke: .4pt)) #data.chair_head.name
       ]))
     },
     _default_pract_title_page: info => {
@@ -520,6 +523,7 @@
         justify: true,
         first-line-indent: (amount: indent, all: true),
       )[Тема практики:"#title"]
+      pagebreak(weak: true)
     },
     /*
      * Строка "студента такой-то группы" для титульного листа
@@ -546,31 +550,13 @@
      */
     _get_worktype_string: info => {
       let worktypes = strings.title.worktypes
-      if info.type == "diploma" {
+      if info.type in ("diploma", "autoref") {
         let author = info.at("author", default: (:))
-        let grade = author.at("grade", default: none)
-        if grade == "master" { return worktypes.diploma_master }
-        if grade == "spec" { return worktypes.diploma_spec }
-        return worktypes.diploma_bachelor
+        let grade = author.at("grade", default: "bachelor")
+        if grade not in ("master", "spec") { grade = "bachelor" }
+        return worktypes.at(info.type + "_" + grade)
       }
       return worktypes.at(info.type, default: [])
-    },
-    /*
-     * Генерирует заголовок титульного листа.
-     * Принимает:
-     *  - info - информация о документе
-     *  - worktype - тип работы для вывода на титульник
-     * Возвращает:
-     *  - В зависимости от типа:
-     *    - Тему работы, если это не автореферат, не отчёт по НИРу
-     *      или отчет о практике
-     *    - В противном случае названия соответствующих типов работ
-     */
-    _get_title_string: (info, worktype) => {
-      if ("autoref", "nir", "pract").contains(info.type) {
-        return worktype
-      }
-      return info.at("title", default: [Тема работы])
     },
     /*
      * Генерирует строки текста для вывода на титульном листе
@@ -592,10 +578,20 @@
     _get_strings: (self, info) => {
       let author = info.at("author", default: (:))
       let worktype = (self.title._get_worktype_string)(info)
-      let title_string = (self.title._get_title_string)(info, worktype)
+      let title_string = if info.type == "pract" {
+        worktype
+      } else if info.at("title", default: none) == none {
+        [Тема работы]
+      } else {
+        info.title
+      }
       let group_string = (self.title._get_author_string)(self, author)
       let speciality_string = (self.utils.strglue)(
-        strings.title.from_speciality,
+        if author.at("grade", default: none) == "spec" {
+          strings.title.from_speciality
+        } else {
+          strings.title.from_direction
+        },
         (self.author_info.get_speciality)(author),
       )
       let faculty_string = "факультета " + author.faculty
@@ -617,8 +613,8 @@
       if info.type == "pract" {
         let pract = info.at("pract", default: (:))
         pract_info = (
-          type: pract.at("type", default: none),
-          term: pract.at("term", default: none),
+          type: pract.at("type", default: "учебная"),
+          term: str(pract.at("term", default: none)),
           course: (self.author_info.get_author_course)(author),
           duration_weeks: pract.at("duration_weeks", default: none),
           start_date: pract.at("start_date", default: none),
@@ -628,16 +624,17 @@
           self,
           pract_info,
         )
-        if pract_info.term != none {
-          pract_info.term = str(pract_info.term)
+        let format_date(date) = {
+          if date == none { box(line(length: 3cm, stroke: .4pt)) } else { date }
+          [ г.]
         }
-        pract_info.start_date += " г."
-        pract_info.finish_date += " г."
+        pract_info.start_date = format_date(pract_info.start_date)
+        pract_info.finish_date = format_date(pract_info.finish_date)
 
-        let pract_inspector = pract.at("inspector", default: none)
+        let pract_inspector = pract.at("inspector", default: (:))
         pract_info.inspector = (
-          degree: pract_inspector.at("degree", default: none),
-          name: pract_inspector.at("name", default: none),
+          degree: pract_inspector.at("degree", default: inspector_info.degree),
+          name: pract_inspector.at("name", default: inspector_info.name),
         )
       }
 
@@ -649,6 +646,7 @@
         faculty: faculty_string,
         author: author.name,
         chair: chair,
+        show_chair: info.type in ("coursework", "diploma", "autoref", "nir"),
         chair_head: chait_head_info,
         inspector: inspector_info,
         pract: pract_info,
@@ -662,23 +660,28 @@
     make: (self, info) => {
       let strs = (self.title._get_strings)(self, info)
       (self.title._default_header)()
-      v(0.5em)
-      (self.title._default_chair)(self, info, strs)
-
       if (info.type == "pract") {
-        v(0.9cm)
-        (self.title._default_pactice_approved)(strs)
-        v(2.3cm)
+        set par(leading: line_spacing - 0.8pt)
+        v(1.85cm)
+        (self.title._default_pract_approved)(strs)
+        v(2.4cm)
         (self.title._default_body)(self, info, strs)
-        v(0.9cm)
-        v(1fr)
+        v(0.75cm)
+        v(1.5fr)
         (self.title._default_signatures)(self, info, strs)
         v(1fr)
         pagebreak()
         (self.title._default_pract_title_page)(info)
       } else {
-        v(2cm)
+        if info.type in ("referat", "otchet") {
+          v(2.7cm)
+        } else {
+          v(0.5em)
+          (self.title._default_chair)(self, strs)
+          v(2cm)
+        }
         (self.title._default_body)(self, info, strs)
+        v(0.55cm)
         v(1fr)
         (self.title._default_signatures)(self, info, strs)
         v(1fr)
