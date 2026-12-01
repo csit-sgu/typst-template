@@ -81,8 +81,8 @@
 #let space = [ ].func()
 #let sequence = [].func()
 
-#let code_font_size = font_size - 2pt
-#let code_raw_size = 0.8 * code_font_size
+#let code_font_size = 11.96pt
+#let code_line_height = 17.19pt
 // Расстояние от номеров строк до кода (numbersep в fancyvrb)
 #let code_numbering_sep = 12pt
 
@@ -96,7 +96,8 @@
 
 // Обёртка для блоков кода из show-правила
 #let code-block-raw(code) = {
-  set text(size: code_raw_size)
+  set text(size: code_font_size, top-edge: code_line_height, bottom-edge: 0pt)
+  set par(leading: 0.25pt)
   codly.new(code)
 }
 
@@ -784,7 +785,7 @@
         fill: none,
         stroke: none,
         radius: 0pt,
-        inset: (x: 0pt, y: 0.32em),
+        inset: 0pt,
       )
       show: codly.number-set_(
         placement: "outside",
