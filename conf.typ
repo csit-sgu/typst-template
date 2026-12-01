@@ -994,12 +994,13 @@
   title: none,
   info: (:),
   type: "referat",
-  settings: (),
+  settings: (:),
   doc,
 ) = {
   info.title = title
   info.type = type
-  settings.title_page = settings.at("title_page", default: (:))
+  settings.title_page = settings.at("title_page", default: (enabled: true))
+  settings.contents_page = settings.at("contents_page", default: (enabled: true))
   settings.sec_numbering = settings.at("sec_numbering", default: (:))
   (modules.document.make)(
     modules,
