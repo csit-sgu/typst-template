@@ -47,6 +47,8 @@
     plural: "студентов",
   ),
   caps_headings: (
+    [ОБОЗНАЧЕНИЯ И СОКРАЩЕНИЯ],
+    [ОПРЕДЕЛЕНИЯ],
     [ОПРЕДЕЛЕНИЯ, ОБОЗНАЧЕНИЯ И СОКРАЩЕНИЯ],
     [СОДЕРЖАНИЕ],
     [ВВЕДЕНИЕ],
@@ -929,6 +931,14 @@
   info_prog: "информатики и программирования",
   diskr: "дискретной математики и информационных технологий",
 )
+
+#let abbreviations = {
+  heading(numbering: none, outlined: true, [ОБОЗНАЧЕНИЯ И СОКРАЩЕНИЯ])
+}
+
+#let definitions = {
+  heading(numbering: none, outlined: true, [ОПРЕДЕЛЕНИЯ])
+}
 
 #let defabbr = {
   heading(
