@@ -251,8 +251,6 @@
   // Неразрывный пробел между инициалами
   show regex("\p{Lu}\. \p{Lu}"): m => m.text.replace(" ", "\u{A0}")
   show link: set text(font: link-font, size: 0.8em, hyphenate: false, fallback: true)
-  set par(spacing: line_spacing + 6pt)
-  set block(above: line_spacing)
   it
 }
 
@@ -870,12 +868,15 @@
         v(figure_spacing.image.below)
       }
 
-      set terms(separator: [ --- ])
+      set terms(separator: [ #h(3.5pt)--- ], hanging-indent: 2.5em)
+      show terms: set block(above: body_leading, below: body_leading + 16pt)
 
       set quote(block: true)
 
       set bibliography(title: "СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ")
       set bibliography(style: "ugost2003.csl")
+      show bibliography: set par(spacing: body_leading + 6pt)
+      show bibliography: set block(above: body_leading + 3pt)
       show bibliography: ugost-bibliography.with(link-font: settings.fonts.mono)
 
       // Примерный размер "---". Определено на глаз, как сделать более точным
