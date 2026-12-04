@@ -204,6 +204,28 @@
 }
 
 /*
+ * Убирает красную строку у продолжения абзаца после блочной формулы.
+ * Если ближайшая метка является концом формулы и её позиция совпадает с
+ * началом текста, то после формулы не было пустой строки.
+ * Принимает:
+ *  - it - абзац из show-правила
+ */
+#let indent_after_equation(it) = {
+  let indent = it.first-line-indent
+  if it.has("label") or indent.amount == 0pt or not indent.at("all", default: false) { return it }
+  context {
+    let boundary = query(selector.or(<ssu-equation-end>, <ssu-parbreak>).before(here())).last(default: none)
+    if boundary == none or boundary.label != <ssu-equation-end> { return it }
+    if boundary.location().position() != here().position() { return it }
+
+    let fields = it.fields()
+    let body = fields.remove("body")
+    fields.first-line-indent = 0pt
+    par(..fields, body)
+  }
+}
+
+/*
  * Список литературы в стиле ugost2003. CSL не умеет того, что делает
  * ugost2003.bst, поэтому ugost2003.csl расставляет служебные символы
  * U+E000--U+E008, а эти правила доделывают запись:
@@ -251,8 +273,6 @@
   // Неразрывный пробел между инициалами
   show regex("\p{Lu}\. \p{Lu}"): m => m.text.replace(" ", "\u{A0}")
   show link: set text(font: link-font, size: 0.8em, hyphenate: false, fallback: true)
-  set par(spacing: line_spacing + 6pt)
-  set block(above: line_spacing)
   it
 }
 
@@ -699,6 +719,8 @@
       set text(size: font_size)
       if it.depth == 1 {
         pagebreak(weak: true)
+        // Положение первой базовой линии заголовка на странице SCWorks.
+        v(5.5pt)
         context if sec_numbering.get() {
           reset_section_counters(it)
         }
@@ -756,7 +778,9 @@
      *  - settings - настройки документе
      *  - doc  - содержимое документа
      */
-    make: (self, info: (), settings, doc) => {
+    make: (self, info: (), settings, doc) => context {
+      let line_height = measure(text(font: settings.fonts.main, size: font_size)[А]).height
+      let body_leading = calc.max(0pt, 21.25pt - line_height) / font_size * 1em
       set page(
         paper: "a4",
         margin: (
@@ -807,6 +831,8 @@
       show raw.where(block: true): code-block-raw
 
       set par(
+        leading: body_leading,
+        spacing: body_leading,
         // Выравнивание по ширине
         justify: true,
         // отвечает за красные строки там, где их нет, но они должны быть
@@ -831,6 +857,13 @@
       set math.equation(numbering: "(1)")
 
       set table(stroke: 0.5pt)
+
+      show math.equation.where(block: true): set block(spacing: body_leading + 9pt)
+      // <ssu-equation-end> отмечает конец блочной формулы,
+      // <ssu-parbreak> — явную границу абзаца, например пустую строку в исходнике.
+      show math.equation.where(block: true): it => it + [#metadata(none)<ssu-equation-end>]
+      show parbreak: it => [#metadata(none)<ssu-parbreak>] + it
+      show par: indent_after_equation
 
       // Нумерация рисунков, таблиц и формул по разделам
       let sec_numbering_enabled = settings.sec_numbering.at("enabled", default: false)
@@ -864,12 +897,15 @@
         v(figure_spacing.image.below)
       }
 
-      set terms(separator: [ --- ])
+      set terms(separator: [ #h(3.5pt)--- ], hanging-indent: 2.5em)
+      show terms: set block(above: body_leading, below: body_leading + 16pt)
 
       set quote(block: true)
 
       set bibliography(title: "СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ")
       set bibliography(style: "ugost2003.csl")
+      show bibliography: set par(spacing: body_leading + 6pt)
+      show bibliography: set block(above: body_leading + 3pt)
       show bibliography: ugost-bibliography.with(link-font: settings.fonts.mono)
 
       // Примерный размер "---". Определено на глаз, как сделать более точным
