@@ -699,6 +699,8 @@
       set text(size: font_size)
       if it.depth == 1 {
         pagebreak(weak: true)
+        // Положение первой базовой линии заголовка на странице SCWorks.
+        v(5.5pt)
         context if sec_numbering.get() {
           reset_section_counters(it)
         }
@@ -756,7 +758,9 @@
      *  - settings - настройки документе
      *  - doc  - содержимое документа
      */
-    make: (self, info: (), settings, doc) => {
+    make: (self, info: (), settings, doc) => context {
+      let line_height = measure(text(font: settings.fonts.main, size: font_size)[А]).height
+      let body_leading = calc.max(0pt, 21.25pt - line_height) / font_size * 1em
       set page(
         paper: "a4",
         margin: (
@@ -807,6 +811,8 @@
       show raw.where(block: true): code-block-raw
 
       set par(
+        leading: body_leading,
+        spacing: body_leading,
         // Выравнивание по ширине
         justify: true,
         // отвечает за красные строки там, где их нет, но они должны быть
