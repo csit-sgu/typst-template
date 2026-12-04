@@ -828,7 +828,6 @@
         ],
       )
       set page(numbering: "1")
-      set math.equation(numbering: "(1)")
 
       set table(stroke: 0.5pt)
 
@@ -836,9 +835,13 @@
       let sec_numbering_enabled = settings.sec_numbering.at("enabled", default: false)
       sec_numbering.update(sec_numbering_enabled)
       set figure(numbering: n => context section_number(here(), n)) if sec_numbering_enabled
+
+      let equation_number(n) = text(font: settings.fonts.main)[(#n)]
+      set math.equation(numbering: equation_number)
       set math.equation(
-        numbering: n => context "(" + section_number(here(), n) + ")",
+        numbering: n => context equation_number(section_number(here(), n)),
       ) if sec_numbering_enabled
+
       show ref: it => if sec_numbering_enabled { section_ref(it) } else { it }
       set figure.caption(separator: [ -- ])
       show figure.caption: set text(size: figure_font_size)
