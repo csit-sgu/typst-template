@@ -33,6 +33,7 @@
       autoref_bachelor: [АВТОРЕФЕРАТ БАКАЛАВРСКОЙ РАБОТЫ],
       autoref_master: [АВТОРЕФЕРАТ МАГИСТЕРСКОЙ РАБОТЫ],
       autoref_spec: [АВТОРЕФЕРАТ ДИПЛОМНОЙ РАБОТЫ],
+      nirjournal: [ДНЕВНИК НИР],
       nir: [ОТЧЕТ О НАУЧНО-ИССЛЕДОВАТЕЛЬСКОЙ РАБОТЕ],
       pract: [ОТЧЕТ О ПРАКТИКЕ],
     ),
@@ -487,7 +488,9 @@
     _default_signatures: (self, info, data) => {
       let inspector_annotation = if info.type in ("referat", "otchet") {
         "Проверено:"
-      } else if data.show_chair {
+      } else if info.type == "nirjournal" {
+        "Руководитель НИР"
+      } else if data.show_chair_head {
         "Научный руководитель"
       } else if (info.type == "pract") {
         "Руководитель практики от университета,"
@@ -495,7 +498,7 @@
       }
       (self.title._signature)(inspector_annotation, data.inspector.degree, data.inspector.name)
 
-      if data.show_chair {
+      if data.show_chair_head {
         v(14pt)
         (self.title._signature)("Заведующий кафедрой", data.chair_head.degree, data.chair_head.name)
       }
@@ -638,6 +641,7 @@
         )
       }
 
+      let show_chair_head = info.type in ("coursework", "diploma", "autoref", "nir")
       return (
         title: title_string,
         worktype: worktype,
@@ -646,7 +650,8 @@
         faculty: faculty_string,
         author: author.name,
         chair: chair,
-        show_chair: info.type in ("coursework", "diploma", "autoref", "nir"),
+        show_chair: show_chair_head or info.type == "nirjournal",
+        show_chair_head: show_chair_head,
         chair_head: chait_head_info,
         inspector: inspector_info,
         pract: pract_info,
