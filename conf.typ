@@ -33,6 +33,9 @@
       autoref_bachelor: [АВТОРЕФЕРАТ БАКАЛАВРСКОЙ РАБОТЫ],
       autoref_master: [АВТОРЕФЕРАТ МАГИСТЕРСКОЙ РАБОТЫ],
       autoref_spec: [АВТОРЕФЕРАТ ДИПЛОМНОЙ РАБОТЫ],
+      review: [ОТЗЫВ],
+      critique: [РЕЦЕНЗИЯ],
+      assignment: [ЗАДАНИЕ],
       nir: [ОТЧЕТ О НАУЧНО-ИССЛЕДОВАТЕЛЬСКОЙ РАБОТЕ],
       pract: [ОТЧЕТ О ПРАКТИКЕ],
     ),
@@ -67,6 +70,7 @@
     undefined_spec: [*НЕИЗВЕСТНАЯ СПЕЦИАЛЬНОСТЬ*],
   ),
 )
+#let vkr_forms = ("review", "critique", "assignment")
 
 // Переменная отвечающая за размер отступа красной строки
 #let indent = 1.25cm
@@ -646,11 +650,89 @@
         faculty: faculty_string,
         author: author.name,
         chair: chair,
-        show_chair: info.type in ("coursework", "diploma", "autoref", "nir"),
+        show_chair: info.type in ("coursework", "diploma", "autoref", "nir", "assignment"),
         chair_head: chait_head_info,
         inspector: inspector_info,
         pract: pract_info,
       )
+    },
+    // Общая шапка задания, отзыва и рецензии на ВКР.
+    _vkr_header: (self, info, data) => {
+      let author = info.author
+      let grade = author.at("grade", default: "bachelor")
+      let adjective = (bachelor: "бакалаврск", master: "магистерск", spec: "дипломн").at(grade)
+      let student = (self.author_info.get_author_sex)(author)
+      let course = (self.author_info.get_author_course)(author)
+      let speciality = (self.author_info.get_speciality)(author)
+      let program = if grade == "spec" { "специальности" } else { "направлению" }
+      let assignment = info.type == "assignment"
+      v(if assignment { 0.5em } else { 0.6em })
+      if assignment {
+        (self.title._default_chair)(self, data)
+        v(6em)
+      }
+      align(center, [
+        *#data.worktype*
+        #if assignment { linebreak() } else { v(-0.3em) }
+        #if info.type == "review" {
+          strong[научного руководителя о #(adjective + "ой") работе]
+        } else {
+          strong[на #(adjective + "ую") работу]
+        }
+      ])
+      v(0.3em)
+      if assignment {
+        [по #program #speciality \
+          #student #course курса #data.faculty \
+          #upper(data.author) \
+          *Тема работы:* «#upper(data.title)»]
+        v(1fr)
+        (self.title._default_signatures)(self, info, data)
+        v(1fr)
+        (self.title._default_footer)()
+        pagebreak()
+        v(0.3em)
+        align(center, block(strong[Содержание работы]))
+        v(1.1em)
+      } else {
+        let completed = (male: "прошедшего", female: "прошедшей", plural: "прошедших").at(author.sex)
+        align(center, [
+          «#upper(data.title)»
+
+          #student #course курса #data.faculty \
+          #data.author \
+          #completed обучение по #program #speciality
+        ])
+        v(2em)
+      }
+    },
+    // Подписи после текста отзыва, рецензии или задания.
+    _vkr_signatures: (self, info) => {
+      set par(first-line-indent: 0pt)
+      let blank = box(line(length: 3cm, stroke: 0.4pt))
+      if info.type == "assignment" {
+        let task = info.at("assignment", default: (:))
+        v(1fr)
+        [*Срок предоставления работы:* #task.at("deadline", default: blank)]
+        v(2em)
+        [Рассмотрено на заседании кафедры #info.at("chair", default: [])]
+        v(1em)
+        [Протокол № #task.at("protocol_number", default: blank) от #task.at("protocol_date", default: blank)]
+        v(1em)
+        [Секретарь #h(2em) #blank #h(1em) #task.at("secretary", default: blank)]
+        v(2em)
+        [Дата выдачи задания #task.at("issue_date", default: blank)]
+        v(1em)
+        [Задание получил #h(2em) #blank #h(1em) #blank]
+        v(1cm)
+      } else {
+        let signer = info.at("inspector", default: (:))
+        (self.title._signature)(
+          if info.type == "review" { "Научный руководитель" } else { "Рецензент" },
+          signer.at("degree", default: blank),
+          signer.at("name", default: blank),
+        )
+      }
     },
     /*
      * Генерирует титульный лист
@@ -660,7 +742,9 @@
     make: (self, info) => {
       let strs = (self.title._get_strings)(self, info)
       (self.title._default_header)()
-      if (info.type == "pract") {
+      if info.type in vkr_forms {
+        (self.title._vkr_header)(self, info, strs)
+      } else if info.type == "pract" {
         set par(leading: line_spacing - 0.8pt)
         v(1.85cm)
         (self.title._default_pract_approved)(strs)
@@ -769,9 +853,13 @@
       set text(size: font_size, lang: "ru", font: settings.fonts.main, fallback: true)
       set raw(theme: settings.code.theme)
       show raw: set text(font: settings.fonts.mono, fallback: true)
-      set par(leading: line_spacing, spacing: line_spacing)
+      let review = info.type in ("review", "critique")
+      let spacing = if review { line_spacing - 0.8pt } else { line_spacing }
+      set par(leading: spacing, spacing: spacing)
 
-      if settings.title_page.at("enabled", default: true) {
+      let title_enabled = settings.title_page.at("enabled", default: true)
+      if title_enabled {
+        if review { v(0.3em) }
         (self.title.make)(self, info)
       }
 
@@ -809,8 +897,9 @@
       set par(
         // Выравнивание по ширине
         justify: true,
-        // отвечает за красные строки там, где их нет, но они должны быть
-        first-line-indent: (amount: indent, all: true),
+        // В задании на ВКР первый абзац после «Содержания работы» начинается у поля,
+        // а у последующих абзацев есть красная строка.
+        first-line-indent: (amount: indent, all: info.type != "assignment" or not title_enabled),
       )
 
       // Вывод содержания
@@ -826,8 +915,8 @@
           #h(1fr)
           #counter(page).display("1")
         ],
-      )
-      set page(numbering: "1")
+      ) if info.type not in vkr_forms
+      set page(numbering: "1") if info.type not in vkr_forms
       set math.equation(numbering: "(1)")
 
       set table(stroke: 0.5pt)
@@ -881,6 +970,10 @@
 
       // Вывод самого документа
       doc
+      if info.type in vkr_forms {
+        parbreak()
+        (self.title._vkr_signatures)(self, info)
+      }
     },
   ),
   /*
@@ -1006,7 +1099,7 @@
   settings.fonts = (main: main_font, mono: mono_font) + settings.at("fonts", default: (:))
   settings.code = (theme: none) + settings.at("code", default: (:))
   settings.title_page = settings.at("title_page", default: (enabled: true))
-  settings.contents_page = settings.at("contents_page", default: (enabled: true))
+  settings.contents_page = settings.at("contents_page", default: (enabled: type not in vkr_forms))
   settings.sec_numbering = settings.at("sec_numbering", default: (:))
   (modules.document.make)(
     modules,
