@@ -35,6 +35,7 @@
       autoref_spec: [АВТОРЕФЕРАТ ДИПЛОМНОЙ РАБОТЫ],
       review: [ОТЗЫВ],
       critique: [РЕЦЕНЗИЯ],
+      assignment: [ЗАДАНИЕ],
       nir: [ОТЧЕТ О НАУЧНО-ИССЛЕДОВАТЕЛЬСКОЙ РАБОТЕ],
       pract: [ОТЧЕТ О ПРАКТИКЕ],
     ),
@@ -69,7 +70,7 @@
     undefined_spec: [*НЕИЗВЕСТНАЯ СПЕЦИАЛЬНОСТЬ*],
   ),
 )
-#let vkr_forms = ("review", "critique")
+#let vkr_forms = ("review", "critique", "assignment")
 
 // Переменная отвечающая за размер отступа красной строки
 #let indent = 1.25cm
@@ -649,13 +650,13 @@
         faculty: faculty_string,
         author: author.name,
         chair: chair,
-        show_chair: info.type in ("coursework", "diploma", "autoref", "nir"),
+        show_chair: info.type in ("coursework", "diploma", "autoref", "nir", "assignment"),
         chair_head: chait_head_info,
         inspector: inspector_info,
         pract: pract_info,
       )
     },
-    // Общая шапка отзыва и рецензии на ВКР.
+    // Общая шапка задания, отзыва и рецензии на ВКР.
     _vkr_header: (self, info, data) => {
       let author = info.author
       let grade = author.at("grade", default: "bachelor")
@@ -664,10 +665,15 @@
       let course = (self.author_info.get_author_course)(author)
       let speciality = (self.author_info.get_speciality)(author)
       let program = if grade == "spec" { "специальности" } else { "направлению" }
-      v(0.6em)
+      let assignment = info.type == "assignment"
+      v(if assignment { 0.5em } else { 0.6em })
+      if assignment {
+        (self.title._default_chair)(self, data)
+        v(6em)
+      }
       align(center, [
         *#data.worktype*
-        #v(-0.3em)
+        #if assignment { linebreak() } else { v(-0.3em) }
         #if info.type == "review" {
           strong[научного руководителя о #(adjective + "ой") работе]
         } else {
@@ -675,26 +681,58 @@
         }
       ])
       v(0.3em)
-      let completed = (male: "прошедшего", female: "прошедшей", plural: "прошедших").at(author.sex)
-      align(center, [
-        «#upper(data.title)»
+      if assignment {
+        [по #program #speciality \
+          #student #course курса #data.faculty \
+          #upper(data.author) \
+          *Тема работы:* «#upper(data.title)»]
+        v(1fr)
+        (self.title._default_signatures)(self, info, data)
+        v(1fr)
+        (self.title._default_footer)()
+        pagebreak()
+        v(0.3em)
+        align(center, block(strong[Содержание работы]))
+        v(1.1em)
+      } else {
+        let completed = (male: "прошедшего", female: "прошедшей", plural: "прошедших").at(author.sex)
+        align(center, [
+          «#upper(data.title)»
 
-        #student #course курса #data.faculty \
-        #data.author \
-        #completed обучение по #program #speciality
-      ])
-      v(2em)
+          #student #course курса #data.faculty \
+          #data.author \
+          #completed обучение по #program #speciality
+        ])
+        v(2em)
+      }
     },
-    // Подписи после текста отзыва или рецензии.
+    // Подписи после текста отзыва, рецензии или задания.
     _vkr_signatures: (self, info) => {
       set par(first-line-indent: 0pt)
       let blank = box(line(length: 3cm, stroke: 0.4pt))
-      let signer = info.at("inspector", default: (:))
-      (self.title._signature)(
-        if info.type == "review" { "Научный руководитель" } else { "Рецензент" },
-        signer.at("degree", default: blank),
-        signer.at("name", default: blank),
-      )
+      if info.type == "assignment" {
+        let task = info.at("assignment", default: (:))
+        v(1fr)
+        [*Срок предоставления работы:* #task.at("deadline", default: blank)]
+        v(2em)
+        [Рассмотрено на заседании кафедры #info.at("chair", default: [])]
+        v(1em)
+        [Протокол № #task.at("protocol_number", default: blank) от #task.at("protocol_date", default: blank)]
+        v(1em)
+        [Секретарь #h(2em) #blank #h(1em) #task.at("secretary", default: blank)]
+        v(2em)
+        [Дата выдачи задания #task.at("issue_date", default: blank)]
+        v(1em)
+        [Задание получил #h(2em) #blank #h(1em) #blank]
+        v(1cm)
+      } else {
+        let signer = info.at("inspector", default: (:))
+        (self.title._signature)(
+          if info.type == "review" { "Научный руководитель" } else { "Рецензент" },
+          signer.at("degree", default: blank),
+          signer.at("name", default: blank),
+        )
+      }
     },
     /*
      * Генерирует титульный лист
@@ -819,7 +857,8 @@
       let spacing = if review { line_spacing - 0.8pt } else { line_spacing }
       set par(leading: spacing, spacing: spacing)
 
-      if settings.title_page.at("enabled", default: true) {
+      let title_enabled = settings.title_page.at("enabled", default: true)
+      if title_enabled {
         if review { v(0.3em) }
         (self.title.make)(self, info)
       }
@@ -858,8 +897,9 @@
       set par(
         // Выравнивание по ширине
         justify: true,
-        // отвечает за красные строки там, где их нет, но они должны быть
-        first-line-indent: (amount: indent, all: true),
+        // В задании на ВКР первый абзац после «Содержания работы» начинается у поля,
+        // а у последующих абзацев есть красная строка.
+        first-line-indent: (amount: indent, all: info.type != "assignment" or not title_enabled),
       )
 
       // Вывод содержания
