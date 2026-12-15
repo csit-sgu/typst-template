@@ -46,7 +46,6 @@
     sec_numbering: (
       enabled: true,
     ),
-    code: (theme: none),
   ),
 )
 
